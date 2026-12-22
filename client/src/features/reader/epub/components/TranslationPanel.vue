@@ -1,18 +1,18 @@
 <script setup lang="ts">
-import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Copy, RefreshCw } from '@lucide/vue'
+import TranslationLanguagePicker from './TranslationLanguagePicker.vue'
 import type { SupportedLanguage, TranslationResult } from '../services/translation.types'
 
 const { t } = useI18n()
 
-const props = defineProps<{
+defineProps<{
   originalText: string
   loading: boolean
   error: string | null
   result: TranslationResult | null
   targetLang: string
-  languages: SupportedLanguage[]
+  languages: readonly SupportedLanguage[]
 }>()
 
 const emit = defineEmits<{
@@ -21,10 +21,8 @@ const emit = defineEmits<{
   copy: []
 }>()
 
-const selectedLangName = computed(() => props.languages.find((l) => l.code === props.targetLang)?.name ?? props.targetLang)
-
-function handleLangChange(event: Event) {
-  emit('changeLanguage', (event.target as HTMLSelectElement).value)
+function handleLangChange(code: string) {
+  emit('changeLanguage', code)
 }
 </script>
 
@@ -68,14 +66,7 @@ function handleLangChange(event: Event) {
 
     <!-- Bottom row: language selector | provider chip | copy button -->
     <div class="flex items-center gap-2 pt-1 border-t border-border">
-      <select
-        class="flex-1 text-xs bg-muted text-foreground rounded-xs px-2 py-1 border border-border focus:outline-none focus:ring-1 focus:ring-primary cursor-pointer min-w-0 truncate"
-        :value="targetLang"
-        :title="selectedLangName"
-        @change="handleLangChange"
-      >
-        <option v-for="lang in languages" :key="lang.code" :value="lang.code">{{ lang.name }}</option>
-      </select>
+      <TranslationLanguagePicker :modelValue="targetLang" :languages="languages" @update:modelValue="handleLangChange" />
 
       <span v-if="result" class="shrink-0 px-2 py-0.5 rounded-full text-[10px] font-medium bg-secondary text-secondary-foreground whitespace-nowrap">
         {{ t('reader.translation.viaProvider', { provider: result.provider }) }}

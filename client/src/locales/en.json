@@ -16593,7 +16593,10 @@
       "translating": "Translating...",
       "noTranslation": "No translation yet",
       "viaProvider": "via {provider}",
-      "copyTranslation": "Copy translation"
+      "copyTranslation": "Copy translation",
+      "targetLanguage": "Translate to: {language}",
+      "searchLanguages": "Search languages",
+      "noLanguageMatch": "No language matches \"{query}\""
     },
     "shortcuts": {
       "title": "Keyboard Shortcuts",
