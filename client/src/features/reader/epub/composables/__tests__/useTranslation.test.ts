@@ -248,6 +248,13 @@ describe('useTranslation', () => {
     expect(mockGoogle).toHaveBeenCalledWith('Hello', 'fr')
   })
 
+  it('joins lines that the book markup breaks mid-sentence', async () => {
+    mockGoogle.mockResolvedValueOnce(GOOGLE_SUCCESS)
+    const { translate } = await loadComposable()
+    await translate('I was duly attached\n  to the Fifth', 'fr')
+    expect(mockGoogle).toHaveBeenCalledWith('I was duly attached to the Fifth', 'fr')
+  })
+
   // -------------------------------------------------------------------------
   // Azure fallback
   // -------------------------------------------------------------------------

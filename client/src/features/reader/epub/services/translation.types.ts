@@ -1,4 +1,4 @@
-export const TRANSLATION_CHAR_LIMIT = 500
+export const TRANSLATION_CHAR_LIMIT = 2000
 
 export interface TranslationResult {
   translatedText: string

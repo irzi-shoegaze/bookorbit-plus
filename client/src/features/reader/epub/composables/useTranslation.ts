@@ -78,7 +78,8 @@ export function useTranslation() {
   }
 
   async function translate(text: string, lang: string): Promise<void> {
-    const trimmed = text.trim()
+    // Line breaks in the book's markup would make the provider translate each line as its own sentence.
+    const trimmed = text.replace(/\s+/g, ' ').trim()
 
     if (trimmed.length > TRANSLATION_CHAR_LIMIT) {
       error.value = `Selection is too long. Please select ${TRANSLATION_CHAR_LIMIT} characters or fewer.`

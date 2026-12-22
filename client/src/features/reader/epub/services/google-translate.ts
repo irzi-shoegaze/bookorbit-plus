@@ -15,11 +15,11 @@ export async function translateWithGoogle(text: string, targetLang: string): Pro
   url.searchParams.set('dt', 't')
   url.searchParams.set('sl', 'auto')
   url.searchParams.set('tl', targetLang)
-  url.searchParams.set('q', text)
 
   let response: Response
   try {
-    response = await fetch(url.toString())
+    // A long passage in a non-Latin script outgrows the URL Google accepts, so the text goes in the body.
+    response = await fetch(url.toString(), { method: 'POST', body: new URLSearchParams({ q: text }) })
   } catch (err) {
     throw new GoogleTranslateError(`Network error: ${err instanceof Error ? err.message : String(err)}`)
   }
