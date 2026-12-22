@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { onMounted } from 'vue'
+import { onMounted, ref } from 'vue'
 import { Sheet, SheetContent } from '@/components/ui/sheet'
 import TranslationPanel from './TranslationPanel.vue'
 import { useTranslation } from '../composables/useTranslation'
@@ -7,6 +7,7 @@ import { copyToClipboard } from '@/lib/clipboard'
 
 const props = defineProps<{
   text: string
+  context?: string | null
 }>()
 
 const emit = defineEmits<{
@@ -15,13 +16,21 @@ const emit = defineEmits<{
 
 const { supportedLanguages, targetLang, loading, error, result, setTargetLang, translate, reset } = useTranslation()
 
+const activeText = ref(props.text)
+
 async function runTranslation() {
   reset()
-  await translate(props.text, targetLang.value)
+  await translate(activeText.value, targetLang.value)
 }
 
 function handleChangeLanguage(code: string) {
   setTargetLang(code)
+  runTranslation()
+}
+
+function handleTranslateContext() {
+  if (!props.context) return
+  activeText.value = props.context
   runTranslation()
 }
 
@@ -47,7 +56,8 @@ onMounted(runTranslation)
       </div>
 
       <TranslationPanel
-        :originalText="text"
+        :originalText="activeText"
+        :context="context"
         :loading="loading"
         :error="error"
         :result="result"
@@ -56,6 +66,7 @@ onMounted(runTranslation)
         @changeLanguage="handleChangeLanguage"
         @retry="runTranslation"
         @copy="handleCopy"
+        @translateContext="handleTranslateContext"
       />
     </SheetContent>
   </Sheet>

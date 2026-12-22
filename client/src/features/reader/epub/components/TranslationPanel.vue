@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { computed } from 'vue'
 import { useI18n } from 'vue-i18n'
 import { Copy, RefreshCw } from '@lucide/vue'
 import TranslationLanguagePicker from './TranslationLanguagePicker.vue'
@@ -6,8 +7,10 @@ import type { SupportedLanguage, TranslationResult } from '../services/translati
 
 const { t } = useI18n()
 
-defineProps<{
+const props = defineProps<{
   originalText: string
+  /** The sentence the selected word came from. */
+  context?: string | null
   loading: boolean
   error: string | null
   result: TranslationResult | null
@@ -19,7 +22,16 @@ const emit = defineEmits<{
   changeLanguage: [code: string]
   retry: []
   copy: []
+  translateContext: []
 }>()
+
+const contextParts = computed(() => {
+  const context = props.context
+  if (!context || context === props.originalText) return null
+  const at = context.indexOf(props.originalText)
+  if (at < 0) return null
+  return { before: context.slice(0, at), word: props.originalText, after: context.slice(at + props.originalText.length) }
+})
 
 function handleLangChange(code: string) {
   emit('changeLanguage', code)
@@ -33,6 +45,15 @@ function handleLangChange(code: string) {
       <p class="text-[10px] font-medium uppercase tracking-wide text-muted-foreground mb-1">{{ t('reader.translation.original') }}</p>
       <div class="max-h-20 overflow-y-auto">
         <p class="text-sm text-foreground leading-relaxed break-words">{{ originalText }}</p>
+      </div>
+      <div v-if="contextParts" class="mt-2">
+        <p class="max-h-20 overflow-y-auto text-xs text-muted-foreground leading-relaxed break-words">
+          {{ contextParts.before }}<mark class="bg-transparent font-semibold text-foreground">{{ contextParts.word }}</mark
+          >{{ contextParts.after }}
+        </p>
+        <button type="button" class="mt-1 text-xs font-medium text-primary hover:underline" @click="emit('translateContext')">
+          {{ t('reader.translation.translateSentence') }}
+        </button>
       </div>
     </div>
 

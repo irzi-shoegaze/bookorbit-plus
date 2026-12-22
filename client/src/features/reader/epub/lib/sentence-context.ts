@@ -25,9 +25,9 @@ export function getSentenceContext(range: Range | null, language?: string): stri
   leading.setEnd(range.startContainer, range.startOffset)
   const offset = leading.toString().length + (selected.length - selected.trimStart().length)
 
-  const segment = createSegmenter(language)
-    .segment(block.textContent ?? '')
-    .containing(offset)
+  // Line breaks in the markup are only spacing, but the segmenter ends a sentence at each one.
+  const text = (block.textContent ?? '').replace(/\s/g, ' ')
+  const segment = createSegmenter(language).segment(text).containing(offset)
   const sentence = collapseWhitespace(segment?.segment ?? '')
   if (!sentence.includes(word) || sentence.length > TRANSLATION_CHAR_LIMIT) return null
 
