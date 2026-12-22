@@ -1,0 +1,95 @@
+name: Fork Image
+
+# Builds this fork's image from the release branch. The upstream image workflows only run from main.
+on:
+  push:
+    branches: [release]
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  # The upstream release this branch is based on. Update it after every rebase.
+  UPSTREAM_VERSION: "3.13.0"
+
+jobs:
+  check:
+    name: Typecheck and Reader Tests
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js and pnpm
+        uses: ./.github/actions/setup-node-pnpm
+
+      - name: Build shared types
+        run: pnpm --filter @bookorbit/types run build
+
+      - name: Typecheck client
+        run: pnpm run typecheck:client
+
+      - name: Test reader
+        run: pnpm --filter client test:unit --run src/features/reader
+
+  image:
+    name: Build and Push
+    needs: [check]
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Resolve image names
+        id: meta
+        shell: bash
+        env:
+          OWNER: ${{ github.repository_owner }}
+          RUN_NUMBER: ${{ github.run_number }}
+        run: |
+          image="ghcr.io/${OWNER,,}/bookorbit"
+          {
+            echo "created=$(date -u +%Y-%m-%dT%H:%M:%SZ)"
+            echo "tags<<EOF"
+            echo "${image}:latest"
+            echo "${image}:${UPSTREAM_VERSION}-plus.${RUN_NUMBER}"
+            echo "${image}:sha-${GITHUB_SHA:0:12}"
+            echo "EOF"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@f87e5991a6d7451dcb8d9637bfbc97413f497069 # v4.4.1
+
+      - name: Log in to GHCR
+        uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ github.token }}
+
+      - name: Build and push
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: .
+          file: ./Dockerfile
+          push: true
+          platforms: linux/amd64
+          tags: ${{ steps.meta.outputs.tags }}
+          # The plain upstream version keeps BookOrbit's "update available" notice working.
+          build-args: APP_VERSION=v${{ env.UPSTREAM_VERSION }}
+          labels: |
+            org.opencontainers.image.created=${{ steps.meta.outputs.created }}
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.url=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=fork-image
+          cache-to: type=gha,mode=max,scope=fork-image
