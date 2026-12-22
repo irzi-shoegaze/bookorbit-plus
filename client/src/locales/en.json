@@ -16909,6 +16909,7 @@
       "viaProvider": "via {provider}",
       "copyTranslation": "Copy translation",
       "targetLanguage": "Translate to: {language}",
+      "translateSentence": "Translate the whole sentence",
       "searchLanguages": "Search languages",
       "noLanguageMatch": "No language matches \"{query}\""
     },

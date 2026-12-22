@@ -47,6 +47,7 @@ import SelectionPopup from './epub/components/SelectionPopup.vue'
 import ReaderSearchPanel from './epub/components/ReaderSearchPanel.vue'
 import NoteDialog from './shared/components/NoteDialog.vue'
 import DictionaryPopover from './epub/components/DictionaryPopover.vue'
+import { getSentenceContext } from './epub/lib/sentence-context'
 import TranslationPopover from './epub/components/TranslationPopover.vue'
 import TranslationSheet from './epub/components/TranslationSheet.vue'
 import KeyboardShortcutsModal from './epub/components/KeyboardShortcutsModal.vue'
@@ -271,6 +272,7 @@ const dictionaryPosition = ref({ x: 0, y: 0, showBelow: false })
 
 const showTranslation = ref(false)
 const translationText = ref('')
+const translationContext = ref<string | null>(null)
 const translationPosition = ref({ x: 0, y: 0, showBelow: false })
 const isMobile = typeof window !== 'undefined' && ('ontouchstart' in window || navigator.maxTouchPoints > 0)
 
@@ -289,6 +291,7 @@ function handleDefine() {
 
 function handleTranslate() {
   translationText.value = selection.text.value
+  translationContext.value = getSentenceContext(selection.selectionRange.value, bookLanguage.value)
   translationPosition.value = getLookupPosition()
   selection.dismiss()
   showTranslation.value = true
@@ -1805,11 +1808,12 @@ onUnmounted(() => {
     <TranslationPopover
       v-if="showTranslation && !isMobile"
       :text="translationText"
+      :context="translationContext"
       :position="translationPosition"
       @close="showTranslation = false"
     />
 
-    <TranslationSheet v-if="showTranslation && isMobile" :text="translationText" @close="showTranslation = false" />
+    <TranslationSheet v-if="showTranslation && isMobile" :text="translationText" :context="translationContext" @close="showTranslation = false" />
 
     <KeyboardShortcutsModal v-if="showHelpModal" @close="showHelpModal = false" />
   </div>

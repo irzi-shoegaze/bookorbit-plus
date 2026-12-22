@@ -6,6 +6,7 @@ import { copyToClipboard } from '@/lib/clipboard'
 
 const props = defineProps<{
   text: string
+  context?: string | null
   position: { x: number; y: number; showBelow: boolean }
 }>()
 
@@ -43,13 +44,21 @@ function updatePosition() {
   }
 }
 
+const activeText = ref(props.text)
+
 async function runTranslation() {
   reset()
-  await translate(props.text, targetLang.value)
+  await translate(activeText.value, targetLang.value)
 }
 
 function handleChangeLanguage(code: string) {
   setTargetLang(code)
+  runTranslation()
+}
+
+function handleTranslateContext() {
+  if (!props.context) return
+  activeText.value = props.context
   runTranslation()
 }
 
@@ -96,7 +105,8 @@ watch([loading, result, error], async () => {
         class="bg-card text-card-foreground rounded-lg shadow-xl border border-border w-80 min-w-64 min-h-28 max-w-[calc(100vw-16px)] max-h-[calc(100vh-16px)] overflow-auto resize"
       >
         <TranslationPanel
-          :originalText="text"
+          :originalText="activeText"
+          :context="context"
           :loading="loading"
           :error="error"
           :result="result"
@@ -105,6 +115,7 @@ watch([loading, result, error], async () => {
           @changeLanguage="handleChangeLanguage"
           @retry="runTranslation"
           @copy="handleCopy"
+          @translateContext="handleTranslateContext"
         />
       </div>
     </div>
