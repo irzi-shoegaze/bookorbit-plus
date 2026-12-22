@@ -23,7 +23,7 @@ vi.mock('../../services/azure-translate', () => ({
 }))
 
 const account = vi.hoisted(() => ({
-  user: { value: null as { id: number; publicDemo?: boolean; settings: Record<string, unknown> } | null },
+  user: { value: null as { id: number; settings: Record<string, unknown> } | null },
   api: vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean }>>(),
 }))
 
@@ -173,8 +173,7 @@ describe('useTranslation', () => {
     expect((await loadComposable()).targetLang.value).toBe('id')
   })
 
-  it.each([null, { id: 7, publicDemo: true, settings: {} }])('does not write to the server without a personal account', async (user) => {
-    account.user.value = user
+  it('does not write to the server without an account', async () => {
     const { setTargetLang } = await loadComposable()
     setTargetLang('id')
     expect(account.api).not.toHaveBeenCalled()

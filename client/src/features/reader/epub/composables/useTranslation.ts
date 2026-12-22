@@ -1,5 +1,4 @@
 import { ref } from 'vue'
-import { isPublicDemo } from '@/composables/usePublicDemo'
 import { useAuth } from '@/features/auth/composables/useAuth'
 import { api } from '@/lib/api'
 import { translateWithGoogle } from '../services/google-translate'
@@ -39,7 +38,7 @@ function persistLang(code: string): void {
 
 async function saveLangToAccount(code: string): Promise<void> {
   const { user } = useAuth()
-  if (!user.value || isPublicDemo()) return
+  if (!user.value) return
 
   user.value = { ...user.value, settings: { ...user.value.settings, translationTargetLanguage: code } }
   try {
