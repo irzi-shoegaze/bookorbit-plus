@@ -22,6 +22,14 @@ vi.mock('../../services/azure-translate', () => ({
   },
 }))
 
+const account = vi.hoisted(() => ({
+  user: { value: null as { id: number; publicDemo?: boolean; settings: Record<string, unknown> } | null },
+  api: vi.fn<(url: string, init?: RequestInit) => Promise<{ ok: boolean }>>(),
+}))
+
+vi.mock('@/features/auth/composables/useAuth', () => ({ useAuth: () => ({ user: account.user }) }))
+vi.mock('@/lib/api', () => ({ api: account.api }))
+
 import { translateWithGoogle } from '../../services/google-translate'
 import { translateWithAzure } from '../../services/azure-translate'
 import { SUPPORTED_LANGUAGES, TRANSLATION_CHAR_LIMIT } from '../../services/translation.types'
@@ -55,6 +63,8 @@ describe('useTranslation', () => {
     vi.stubGlobal('localStorage', makeLocalStorageMock())
     mockGoogle.mockReset()
     mockAzure.mockReset()
+    account.user.value = null
+    account.api.mockReset().mockResolvedValue({ ok: true })
   })
 
   afterEach(() => {
@@ -133,6 +143,41 @@ describe('useTranslation', () => {
     )
     const { setTargetLang } = await loadComposable()
     expect(() => setTargetLang('de')).not.toThrow()
+  })
+
+  it('prefers the language saved on the account over the one in this browser', async () => {
+    vi.stubGlobal('localStorage', makeLocalStorageMock('fr'))
+    account.user.value = { id: 7, settings: { translationTargetLanguage: 'id' } }
+    const { targetLang } = await loadComposable()
+    expect(targetLang.value).toBe('id')
+  })
+
+  it('uses this browser when the account has no language or an unknown one', async () => {
+    vi.stubGlobal('localStorage', makeLocalStorageMock('fr'))
+    account.user.value = { id: 7, settings: { translationTargetLanguage: 'xx' } }
+    const { targetLang } = await loadComposable()
+    expect(targetLang.value).toBe('fr')
+  })
+
+  it('saves only its own key to the account and restores it the next time a panel opens', async () => {
+    account.user.value = { id: 7, settings: { cawpileRatings: true } }
+    const { setTargetLang } = await loadComposable()
+    setTargetLang('id')
+
+    expect(account.api).toHaveBeenCalledWith('/api/v1/users/me/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ settings: { translationTargetLanguage: 'id' } }),
+    })
+    expect(account.user.value?.settings).toEqual({ cawpileRatings: true, translationTargetLanguage: 'id' })
+    expect((await loadComposable()).targetLang.value).toBe('id')
+  })
+
+  it.each([null, { id: 7, publicDemo: true, settings: {} }])('does not write to the server without a personal account', async (user) => {
+    account.user.value = user
+    const { setTargetLang } = await loadComposable()
+    setTargetLang('id')
+    expect(account.api).not.toHaveBeenCalled()
   })
 
   // -------------------------------------------------------------------------

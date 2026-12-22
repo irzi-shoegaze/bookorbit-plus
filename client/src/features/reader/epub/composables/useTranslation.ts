@@ -1,4 +1,7 @@
 import { ref } from 'vue'
+import { isPublicDemo } from '@/composables/usePublicDemo'
+import { useAuth } from '@/features/auth/composables/useAuth'
+import { api } from '@/lib/api'
 import { translateWithGoogle } from '../services/google-translate'
 import { translateWithAzure } from '../services/azure-translate'
 import { SUPPORTED_LANGUAGES, TRANSLATION_CHAR_LIMIT } from '../services/translation.types'
@@ -7,12 +10,18 @@ import type { TranslationResult } from '../services/translation.types'
 const STORAGE_KEY = 'translation_target_lang'
 const DEFAULT_LANG = 'en'
 
+function isSupportedLanguage(code: string | null | undefined): code is string {
+  return SUPPORTED_LANGUAGES.some((language) => language.code === code)
+}
+
+/** The account's choice follows the reader between devices; the browser's copy covers a failed save. */
 function loadPersistedLang(): string {
+  const saved = useAuth().user.value?.settings?.translationTargetLanguage
+  if (isSupportedLanguage(saved)) return saved
+
   try {
     const stored = localStorage.getItem(STORAGE_KEY)
-    if (stored && SUPPORTED_LANGUAGES.some((l) => l.code === stored)) {
-      return stored
-    }
+    if (isSupportedLanguage(stored)) return stored
   } catch {
     // localStorage unavailable (e.g. SSR or private mode)
   }
@@ -24,6 +33,23 @@ function persistLang(code: string): void {
     localStorage.setItem(STORAGE_KEY, code)
   } catch {
     // ignore
+  }
+  void saveLangToAccount(code)
+}
+
+async function saveLangToAccount(code: string): Promise<void> {
+  const { user } = useAuth()
+  if (!user.value || isPublicDemo()) return
+
+  user.value = { ...user.value, settings: { ...user.value.settings, translationTargetLanguage: code } }
+  try {
+    await api('/api/v1/users/me/settings', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ settings: { translationTargetLanguage: code } }),
+    })
+  } catch {
+    // This browser still has the choice.
   }
 }
 

@@ -71,6 +71,8 @@ export interface UserSettings {
   timezone?: string;
   /** Show CAWPILE scoring beside the stars. Absent means off; turning it off keeps saved scores. */
   cawpileRatings?: boolean;
+  /** Target language code for reader translations. Absent falls back to the browser's last choice. */
+  translationTargetLanguage?: string;
 }
 
 export interface AuthUser {
