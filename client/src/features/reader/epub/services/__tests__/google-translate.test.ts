@@ -76,24 +76,25 @@ describe('translateWithGoogle', () => {
     expect(result.detectedSourceLang).toBe('auto')
   })
 
-  it('builds correct URL with all required query params', async () => {
+  it('sends the options in the URL and the text in the body', async () => {
     fetchMock.mockResolvedValueOnce(mockOk(makeGoogleResponse([['Hola', 'Hello']], 'en')))
     await translateWithGoogle('Hello', 'es')
     const calledUrl = fetchMock.mock.calls[0]![0] as string
     expect(calledUrl).toContain('client=gtx')
     expect(calledUrl).toContain('sl=auto')
     expect(calledUrl).toContain('tl=es')
-    expect(calledUrl).toContain(encodeURIComponent('Hello'))
     expect(calledUrl).toContain(GOOGLE_URL)
+    expect(calledUrl).not.toContain('Hello')
+    const init = fetchMock.mock.calls[0]![1]!
+    expect(init.method).toBe('POST')
+    expect((init.body as URLSearchParams).get('q')).toBe('Hello')
   })
 
   it('encodes special characters in the query text', async () => {
     fetchMock.mockResolvedValueOnce(mockOk(makeGoogleResponse([['résultat', 'result']], 'en')))
     await translateWithGoogle('café & résumé', 'fr')
-    const calledUrl = fetchMock.mock.calls[0]![0] as string
-    // URLSearchParams encodes spaces as '+', so decode before asserting
-    const decodedUrl = decodeURIComponent(calledUrl.replace(/\+/g, ' '))
-    expect(decodedUrl).toContain('café & résumé')
+    const body = fetchMock.mock.calls[0]![1]!.body as URLSearchParams
+    expect(body.toString()).toBe('q=caf%C3%A9+%26+r%C3%A9sum%C3%A9')
   })
 
   it('skips sentence entries that are not arrays', async () => {
