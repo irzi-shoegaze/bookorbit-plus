@@ -243,6 +243,38 @@ describe('useTranslation', () => {
   })
 
   // -------------------------------------------------------------------------
+  // Overlapping requests
+  // -------------------------------------------------------------------------
+
+  it('ignores an earlier translation that resolves after a newer one', async () => {
+    let resolveFirst!: (r: TranslationResult) => void
+    mockGoogle.mockReturnValueOnce(new Promise((res) => (resolveFirst = res)))
+    mockGoogle.mockResolvedValueOnce({ translatedText: 'Halo', detectedSourceLang: 'en', provider: 'Google' })
+    const { translate, result, loading } = await loadComposable()
+
+    const first = translate('Hello', 'fr')
+    await translate('Hello', 'de')
+    resolveFirst(GOOGLE_SUCCESS)
+    await first
+
+    expect(result.value?.translatedText).toBe('Halo')
+    expect(loading.value).toBe(false)
+  })
+
+  it('drops a pending translation after reset()', async () => {
+    let resolve!: (r: TranslationResult) => void
+    mockGoogle.mockReturnValueOnce(new Promise((res) => (resolve = res)))
+    const { translate, reset, result } = await loadComposable()
+
+    const pending = translate('Hello', 'fr')
+    reset()
+    resolve(GOOGLE_SUCCESS)
+    await pending
+
+    expect(result.value).toBeNull()
+  })
+
+  // -------------------------------------------------------------------------
   // Subsequent calls clear previous state
   // -------------------------------------------------------------------------
 

@@ -27,11 +27,24 @@ function persistLang(code: string): void {
   }
 }
 
+async function requestTranslation(text: string, lang: string): Promise<TranslationResult | null> {
+  try {
+    return await translateWithGoogle(text, lang)
+  } catch {
+    try {
+      return await translateWithAzure(text, lang)
+    } catch {
+      return null
+    }
+  }
+}
+
 export function useTranslation() {
   const targetLang = ref<string>(loadPersistedLang())
   const loading = ref(false)
   const error = ref<string | null>(null)
   const result = ref<TranslationResult | null>(null)
+  let latestRequest = 0
 
   function setTargetLang(code: string): void {
     targetLang.value = code
@@ -53,26 +66,22 @@ export function useTranslation() {
       return
     }
 
+    const request = ++latestRequest
     loading.value = true
     error.value = null
     result.value = null
 
-    try {
-      const res = await translateWithGoogle(trimmed, lang)
-      result.value = res
-    } catch {
-      try {
-        const res = await translateWithAzure(trimmed, lang)
-        result.value = res
-      } catch {
-        error.value = 'Translation failed. Check your connection and try again.'
-      }
-    } finally {
-      loading.value = false
-    }
+    const translated = await requestTranslation(trimmed, lang)
+    // A newer request, or a reset, owns the state now.
+    if (request !== latestRequest) return
+
+    result.value = translated
+    if (!translated) error.value = 'Translation failed. Check your connection and try again.'
+    loading.value = false
   }
 
   function reset(): void {
+    latestRequest++
     loading.value = false
     error.value = null
     result.value = null
